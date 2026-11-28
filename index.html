@@ -1,240 +1,235 @@
 <!DOCTYPE html>
-<html>
+<html lang="ru">
 <head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Калькулятор Дробей</title>
-<style>
-  * { box-sizing: border-box; user-select: none; }
-  body { margin:0; background:#0a0a0a; display:flex; flex-direction:column;
-         align-items:center; justify-content:center; min-height:100vh; color:#fff;
-         font-family: 'Segoe UI', sans-serif; touch-action:none; padding: 10px; }
-  
-  .calculator { 
-    background: #111; padding: 15px; border-radius: 20px; 
-    box-shadow: 0 0 30px rgba(255, 140, 0, 0.2); width: 100%; max-width: 380px;
-  }
-  
-  .screen {
-    background: #000; padding: 10px 15px; border-radius: 10px; margin-bottom: 15px;
-    box-shadow: inset 0 0 10px rgba(255, 140, 0, 0.3);
-    display: flex; flex-direction: column; justify-content: flex-start;
-    min-height: 110px; max-height: 200px; overflow-y: auto;
-  }
-  
-  .history {
-    font-size: 0.9rem; color: #ff8c00; text-align: right;
-    white-space: pre-wrap; line-height: 1.4; margin-bottom: 10px;
-  }
-  
-  .display {
-    font-size: 2.2rem; color: #fff; text-align: right;
-    font-family: 'Courier New', monospace; white-space: nowrap;
-    align-self: flex-end; margin-top: auto;
-  }
-
-  .buttons { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
-  
-  button {
-    border: none; outline: none; font-size: 1.3rem; padding: 15px 0;
-    border-radius: 8px; cursor: pointer; background: #222; color: #fff;
-    font-weight: bold; transition: 0.1s;
-  }
-  
-  button:active { transform: scale(0.92); box-shadow: 0 0 10px rgba(255, 255, 255, 0.2); }
-  
-  .op { background: #ff8c00; color: #000; }
-  .op:active { background: #cc7000; }
-  .clear { background: #f00; color: #fff; }
-  .clear:active { background: #c00; }
-  .equal { background: #0f0; color: #000; }
-  .equal:active { background: #0c0; }
-  .frac { background: #0ff; color: #000; }
-  .frac:active { background: #0cc; }
-</style>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Инженерный калькулятор</title>
+    <style>
+        body {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            height: 100vh;
+            margin: 0;
+            background-color: #000000; /* Абсолютно черный фон */
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+        }
+        .calculator {
+            background-color: #000000; /* Калькулятор тоже черный */
+            padding: 15px;
+            border-radius: 30px;
+            width: 100%;
+            max-width: 380px;
+            box-shadow: none; /* Убрал тень, чтобы сливалось с фоном */
+        }
+        #display {
+            width: 100%;
+            height: 70px;
+            font-size: 40px;
+            text-align: right;
+            background-color: #000000;
+            color: #ffffff;
+            border: none;
+            margin-bottom: 10px;
+            padding: 10px;
+            box-sizing: border-box;
+            outline: none;
+            font-weight: 300;
+        }
+        /* Блок для вывода решения */
+        #solution {
+            background-color: #1c1c1e;
+            color: #30d158;
+            font-size: 15px;
+            padding: 12px;
+            border-radius: 12px;
+            margin-bottom: 15px;
+            min-height: 20px;
+            max-height: 120px;
+            overflow-y: auto;
+            display: none;
+            text-align: left;
+            line-height: 1.5;
+            font-family: monospace;
+        }
+        .buttons {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 10px;
+        }
+        button {
+            padding: 20px 0;
+            font-size: 24px;
+            border: none;
+            border-radius: 50%;
+            background-color: #1c1c1e; /* Темно-серые кнопки на черном фоне */
+            color: white;
+            cursor: pointer;
+            transition: background-color 0.1s;
+            touch-action: manipulation;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            aspect-ratio: 1 / 1;
+        }
+        button:active { background-color: #3a3a3c; } /* Подсветка при нажатии */
+        
+        /* Цвета кнопок */
+        .operator { background-color: #ff9f0a; color: white; font-size: 28px; }
+        .operator:active { background-color: #cc7f08; }
+        
+        .func { background-color: #333333; color: white; font-size: 18px; }
+        .func:active { background-color: #555555; }
+        
+        .clear { background-color: #ff453a; color: white; }
+        .clear:active { background-color: #cc372e; }
+        
+        .equal { background-color: #30d158; color: white; font-size: 32px; }
+        .equal:active { background-color: #26a746; }
+        
+        /* Кнопка 0 занимает 2 колонки */
+        .zero {
+            grid-column: span 2;
+            aspect-ratio: auto;
+            border-radius: 40px;
+            justify-content: flex-start;
+            padding-left: 30px;
+        }
+    </style>
 </head>
 <body>
-
-<div class="calculator">
-  <div class="screen">
-    <div class="history" id="history">Вводи дроби (например, 1/2 + 3/4)</div>
-    <div class="display" id="display">0</div>
-  </div>
-  
-  <div class="buttons">
-    <!-- 1 ряд -->
-    <button class="clear" onclick="clearAll()">C</button>
-    <button onclick="del()">⌫</button>
-    <button class="frac" onclick="append('/')">/</button>
-    <button class="op" onclick="append('*')">×</button>
-
-    <!-- 2 ряд -->
-    <button onclick="append('7')">7</button>
-    <button onclick="append('8')">8</button>
-    <button onclick="append('9')">9</button>
-    <button class="op" onclick="append('-')">-</button>
-
-    <!-- 3 ряд -->
-    <button onclick="append('4')">4</button>
-    <button onclick="append('5')">5</button>
-    <button onclick="append('6')">6</button>
-    <button class="op" onclick="append('+')">+</button>
-
-    <!-- 4 ряд: Вернул деление на место! -->
-    <button onclick="append('1')">1</button>
-    <button onclick="append('2')">2</button>
-    <button onclick="append('3')">3</button>
-    <button class="op" onclick="append('/')">÷</button>
-
-    <!-- 5 ряд: Ноль, точка, пробел и РАВНО (одна кнопка) -->
-    <button onclick="append('0')">0</button>
-    <button onclick="append('.')">.</button>
-    <button onclick="append(' ')">␣</button>
-    <button class="equal" onclick="calculate()">=</button>
-  </div>
-</div>
-
-<script>
-  const display = document.getElementById('display');
-  const historyDiv = document.getElementById('history');
-  let expression = ''; 
-
-  function updateDisplay() {
-    display.textContent = expression === '' ? '0' : expression;
-    if (expression === '') {
-      historyDiv.innerHTML = 'Вводи дроби (например, 1/2 + 3/4)';
-    }
-  }
-
-  function append(val) {
-    // Защита: если пытаемся ввести два оператора подряд (кроме минуса)
-    const lastChar = expression.slice(-1);
-    if (['+', '*', '/'].includes(val) && ['+', '*', '/', '-'].includes(lastChar)) {
-      expression = expression.slice(0, -1) + val;
-    } else {
-      expression += val;
-    }
-    updateDisplay();
-  }
-
-  function clearAll() {
-    expression = '';
-    updateDisplay();
-  }
-
-  function del() {
-    expression = expression.slice(0, -1);
-    updateDisplay();
-  }
-
-  // НОД
-  function gcd(a, b) {
-    a = Math.abs(a); b = Math.abs(b);
-    while (b) { let t = b; b = a % b; a = t; }
-    return a;
-  }
-
-  // НОК
-  function lcm(a, b) {
-    return Math.abs(a * b) / gcd(a, b);
-  }
-
-  function calculate() {
-    if (expression === '') return;
-    
-    try {
-      // Разбиваем строку на числа/дроби и операторы
-      let parts = expression.replace(/\s+/g, '').match(/(\d+\/\d+|\d+\.?\d*|[\+\-\*\/])/g);
-      if (!parts || parts.length === 0) return;
-
-      let solution = [];
-      let currentVal = null; 
-      let currentOp = '+';
-
-      for (let i = 0; i < parts.length; i++) {
-        let p = parts[i];
+    <div class="calculator">
+        <input type="text" id="display" readonly placeholder="0">
+        <div id="solution"></div>
         
-        if (['+', '-', '*', '/'].includes(p)) {
-          currentOp = p;
-        } else {
-          let num, den;
-          if (p.includes('/')) {
-            let split = p.split('/');
-            num = parseInt(split[0]); den = parseInt(split[1]);
-            if (den === 0) throw new Error("Деление на ноль!");
-          } else {
-            num = parseFloat(p); den = 1;
-          }
-          
-          let val = { num: num, den: den };
-          
-          if (currentVal === null) {
-            currentVal = val;
-            solution.push(`Берем первое число: ${num}/${den}`);
-          } else {
-            let a = currentVal;
-            let b = val;
-            let res = { num: 0, den: 1 };
+        <div class="buttons">
+            <!-- 1 ряд: Функции -->
+            <button class="func" onclick="appendValue('sin(')">sin</button>
+            <button class="func" onclick="appendValue('cos(')">cos</button>
+            <button class="func" onclick="appendValue('tan(')">tan</button>
+            <button class="clear" onclick="clearAll()">C</button>
             
-            if (currentOp === '+' || currentOp === '-') {
-              let commonDen = lcm(a.den, b.den);
-              let aNewNum = a.num * (commonDen / a.den);
-              let bNewNum = b.num * (commonDen / b.den);
-              
-              solution.push(`<br>Общий знаменатель: ${commonDen}`);
-              solution.push(`${aNewNum}/${commonDen} ${currentOp} ${bNewNum}/${commonDen}`);
-              res.num = (currentOp === '+') ? (aNewNum + bNewNum) : (aNewNum - bNewNum);
-              res.den = commonDen;
-            } else if (currentOp === '*') {
-              solution.push(`<br>Умножение: (${a.num}*${b.num}) / (${a.den}*${b.den})`);
-              res.num = a.num * b.num;
-              res.den = a.den * b.den;
-            } else if (currentOp === '/') {
-              solution.push(`<br>Деление (переворачиваем вторую дробь): ${a.num}/${a.den} * ${b.den}/${b.num}`);
-              res.num = a.num * b.den;
-              res.den = a.den * b.num;
-            }
-            currentVal = res;
-          }
+            <!-- 2 ряд: Скобки, корень, проценты -->
+            <button class="func" onclick="appendValue('(')">(</button>
+            <button class="func" onclick="appendValue(')')">)</button>
+            <button class="func" onclick="appendValue('√(')">√</button>
+            <button class="func" onclick="appendValue('%')">%</button>
+            
+            <!-- 3 ряд: Пи, степень, удаление, деление -->
+            <button class="func" onclick="appendValue('π')">π</button>
+            <button class="func" onclick="appendValue('^')">x^y</button>
+            <button class="func" onclick="backspace()">⌫</button>
+            <button class="operator" onclick="appendValue('÷')">÷</button>
+            
+            <!-- 4 ряд: 7, 8, 9, умножение -->
+            <button onclick="appendValue('7')">7</button>
+            <button onclick="appendValue('8')">8</button>
+            <button onclick="appendValue('9')">9</button>
+            <button class="operator" onclick="appendValue('×')">×</button>
+            
+            <!-- 5 ряд: 4, 5, 6, вычитание -->
+            <button onclick="appendValue('4')">4</button>
+            <button onclick="appendValue('5')">5</button>
+            <button onclick="appendValue('6')">6</button>
+            <button class="operator" onclick="appendValue('-')">-</button>
+            
+            <!-- 6 ряд: 1, 2, 3, сложение -->
+            <button onclick="appendValue('1')">1</button>
+            <button onclick="appendValue('2')">2</button>
+            <button onclick="appendValue('3')">3</button>
+            <button class="operator" onclick="appendValue('+')">+</button>
+            
+            <!-- 7 ряд: 0, запятая, равно -->
+            <button class="zero" onclick="appendValue('0')">0</button>
+            <button onclick="appendValue('.')">.</button>
+            <button class="equal" onclick="calculate()">=</button>
+        </div>
+    </div>
+
+    <script>
+        const display = document.getElementById('display');
+        const solution = document.getElementById('solution');
+        
+        window.sin = (x) => Math.sin(x * Math.PI / 180);
+        window.cos = (x) => Math.cos(x * Math.PI / 180);
+        window.tan = (x) => Math.tan(x * Math.PI / 180);
+        
+        function appendValue(val) {
+            display.value += val;
         }
-      }
+        
+        function clearAll() {
+            display.value = '';
+            solution.style.display = 'none';
+            solution.innerHTML = '';
+        }
+        
+        function backspace() {
+            display.value = display.value.slice(0, -1);
+        }
 
-      // Сокращение
-      let finalGcd = gcd(currentVal.num, currentVal.den);
-      currentVal.num /= finalGcd;
-      currentVal.den /= finalGcd;
+        function calculate() {
+            let expr = display.value;
+            if (!expr) return;
 
-      if (currentVal.den < 0) {
-        currentVal.num *= -1;
-        currentVal.den *= -1;
-      }
+            solution.style.display = 'block';
+            solution.innerHTML = ''; 
 
-      let finalStr = currentVal.den === 1 ? currentVal.num : `${currentVal.num}/${currentVal.den}`;
-      
-      // Выводим решение в историю
-      historyDiv.innerHTML = solution.join('<br>') + `<br><br><b style="color:#0f0; font-size:1.1em;">Ответ: ${finalStr}</b>`;
-      
-      // Оставляем ответ на экране, чтобы можно было продолжить считать
-      expression = finalStr.toString();
-      display.textContent = finalStr;
+            try {
+                const openParens = (expr.match(/\(/g) || []).length;
+                const closeParens = (expr.match(/\)/g) || []).length;
+                for (let i = 0; i < openParens - closeParens; i++) {
+                    expr += ')';
+                }
 
-    } catch (error) {
-      historyDiv.innerHTML = `<span style="color:red;">Ошибка: ${error.message}</span>`;
-      expression = '';
-      display.textContent = 'Ошибка';
-    }
-  }
+                let evalExpr = expr.replace(/×/g, '*').replace(/÷/g, '/');
+                evalExpr = evalExpr.replace(/π/g, 'Math.PI');
+                evalExpr = evalExpr.replace(/√/g, 'Math.sqrt');
+                evalExpr = evalExpr.replace(/\^/g, '**');
+                evalExpr = evalExpr.replace(/%/g, '/100');
 
-  // Клавиатура ПК
-  document.addEventListener('keydown', (e) => {
-    if (e.key >= '0' && e.key <= '9') append(e.key);
-    if (e.key === '.') append('.');
-    if (e.key === '+' || e.key === '-' || e.key === '*' || e.key === '/') append(e.key);
-    if (e.key === ' ') append(' ');
-    if (e.key === 'Enter' || e.key === '=') calculate();
-    if (e.key === 'Backspace') del();
-    if (e.key === 'Escape') clearAll();
-  });
-</script>
+                // Пошаговое решение для базовой математики
+                if (!expr.includes('sin') && !expr.includes('cos') && !expr.includes('tan') && !expr.includes('√') && !expr.includes('π')) {
+                    
+                    let stepsHTML = `<b>Выражение:</b> ${expr}<br>`;
+                    let currentExpr = expr.replace(/×/g, '*').replace(/÷/g, '/').replace(/%/g, '/100');
+                    
+                    let regexMulDiv = /(\d+\.?\d*)\s*([\*\/])\s*(\d+\.?\d*)/;
+                    while(regexMulDiv.test(currentExpr)) {
+                        let match = currentExpr.match(regexMulDiv);
+                        let res = match[2] === '*' ? parseFloat(match[1]) * parseFloat(match[3]) : parseFloat(match[1]) / parseFloat(match[3]);
+                        res = parseFloat(res.toFixed(4)); 
+                        stepsHTML += `${match[1]} ${match[2]==='*'?'×':'÷'} ${match[3]} = ${res}<br>`;
+                        currentExpr = currentExpr.replace(match[0], res);
+                    }
+                    
+                    let regexAddSub = /(\d+\.?\d*)\s*([\+\-])\s*(\d+\.?\d*)/;
+                    while(regexAddSub.test(currentExpr)) {
+                        let match = currentExpr.match(regexAddSub);
+                        let res = match[2] === '+' ? parseFloat(match[1]) + parseFloat(match[3]) : parseFloat(match[1]) - parseFloat(match[3]);
+                        res = parseFloat(res.toFixed(4));
+                        stepsHTML += `${match[1]} ${match[2]} ${match[3]} = ${res}<br>`;
+                        currentExpr = currentExpr.replace(match[0], res);
+                    }
+                    
+                    let finalRes = eval(evalExpr);
+                    if (finalRes % 1 !== 0) finalRes = parseFloat(finalRes.toFixed(10));
+                    solution.innerHTML = stepsHTML + `<br><b>Ответ: ${finalRes}</b>`;
+                } else {
+                    let finalRes = eval(evalExpr);
+                    if (finalRes % 1 !== 0) finalRes = parseFloat(finalRes.toFixed(10));
+                    solution.innerHTML = `<b>Ответ: ${finalRes}</b>`;
+                }
+                
+                let result = eval(evalExpr);
+                if (result % 1 !== 0) result = parseFloat(result.toFixed(10));
+                display.value = result;
+                
+            } catch (e) {
+                solution.innerHTML = `<span style="color:#ff453a">Ошибка</span>`;
+                display.value = 'Ошибка';
+            }
+        }
+    </script>
 </body>
 </html>
