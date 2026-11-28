@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Инженерный Калькулятор</title>
+<title>Калькулятор Дробей</title>
 <style>
   * { box-sizing: border-box; user-select: none; }
   body { margin:0; background:#0a0a0a; display:flex; flex-direction:column;
@@ -11,160 +11,101 @@
          font-family: 'Segoe UI', sans-serif; touch-action:none; padding: 10px; }
   
   .calculator { 
-    background: #111; 
-    padding: 15px; 
-    border-radius: 20px; 
-    box-shadow: 0 0 30px rgba(0, 255, 255, 0.15);
-    width: 100%;
-    max-width: 360px;
+    background: #111; padding: 15px; border-radius: 20px; 
+    box-shadow: 0 0 30px rgba(255, 140, 0, 0.2); width: 100%; max-width: 380px;
   }
   
   .screen {
-    background: #000;
-    padding: 10px 15px;
-    border-radius: 10px;
-    margin-bottom: 15px;
-    box-shadow: inset 0 0 10px rgba(0, 255, 255, 0.3);
-    display: flex;
-    flex-direction: column;
-    justify-content: space-between;
-    height: 90px;
+    background: #000; padding: 10px 15px; border-radius: 10px; margin-bottom: 15px;
+    box-shadow: inset 0 0 10px rgba(255, 140, 0, 0.3);
+    display: flex; flex-direction: column; justify-content: flex-start;
+    min-height: 110px; max-height: 200px; overflow-y: auto;
   }
   
   .history {
-    font-size: 0.9rem;
-    color: #00ffcc;
-    text-align: right;
-    height: 20px;
-    overflow: hidden;
-    white-space: nowrap;
-    opacity: 0.7;
+    font-size: 0.9rem; color: #ff8c00; text-align: right;
+    white-space: pre-wrap; line-height: 1.4; margin-bottom: 10px;
   }
   
   .display {
-    font-size: 2.2rem;
-    color: #fff;
-    text-align: right;
-    font-family: 'Courier New', monospace;
-    overflow: hidden;
-    white-space: nowrap;
+    font-size: 2.2rem; color: #fff; text-align: right;
+    font-family: 'Courier New', monospace; white-space: nowrap;
+    align-self: flex-end; margin-top: auto;
   }
 
-  .buttons {
-    display: grid;
-    grid-template-columns: repeat(5, 1fr);
-    gap: 8px;
-  }
+  .buttons { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
   
   button {
-    border: none;
-    outline: none;
-    font-size: 1.1rem;
-    padding: 12px 0;
-    border-radius: 8px;
-    cursor: pointer;
-    background: #222;
-    color: #fff;
-    font-weight: bold;
-    transition: 0.1s;
+    border: none; outline: none; font-size: 1.3rem; padding: 15px 0;
+    border-radius: 8px; cursor: pointer; background: #222; color: #fff;
+    font-weight: bold; transition: 0.1s;
   }
   
-  button:active {
-    transform: scale(0.92);
-    box-shadow: 0 0 10px rgba(255, 255, 255, 0.2);
-  }
+  button:active { transform: scale(0.92); box-shadow: 0 0 10px rgba(255, 255, 255, 0.2); }
   
-  .op { background: #0ff; color: #000; }
-  .op:active { background: #0cc; }
+  .op { background: #ff8c00; color: #000; }
+  .op:active { background: #cc7000; }
   .clear { background: #f00; color: #fff; }
   .clear:active { background: #c00; }
-  .equal { background: #0f0; color: #000; }
+  .equal { background: #0f0; color: #000; grid-column: span 2; }
   .equal:active { background: #0c0; }
-  .func { background: #0f8; color: #000; font-size: 0.9rem; }
-  .func:active { background: #0c6; }
-  .percent { background: #ff8c00; color: #000; }
-  .percent:active { background: #cc7000; }
+  .frac { background: #0ff; color: #000; }
+  .frac:active { background: #0cc; }
 </style>
 </head>
 <body>
 
 <div class="calculator">
   <div class="screen">
-    <div class="history" id="history"></div>
+    <div class="history" id="history">Вводи дроби через / (например, 1/2 + 3/4)</div>
     <div class="display" id="display">0</div>
   </div>
   
   <div class="buttons">
-    <!-- Верхний ряд: Функции -->
-    <button class="func" onclick="appendFunc('sin(')">sin</button>
-    <button class="func" onclick="appendFunc('cos(')">cos</button>
-    <button class="func" onclick="appendFunc('tan(')">tan</button>
-    <button class="percent" onclick="append('%')">%</button>
     <button class="clear" onclick="clearAll()">C</button>
-
-    <!-- Второй ряд: Скобки и удаление -->
-    <button onclick="append('(')">(</button>
-    <button onclick="append(')')">)</button>
     <button onclick="del()">⌫</button>
-    <button class="op" onclick="append('/')">÷</button>
+    <button class="frac" onclick="append('/')">/</button>
     <button class="op" onclick="append('*')">×</button>
 
-    <!-- Цифры и минус/плюс -->
     <button onclick="append('7')">7</button>
     <button onclick="append('8')">8</button>
     <button onclick="append('9')">9</button>
     <button class="op" onclick="append('-')">-</button>
-    <button class="op" onclick="append('+')">+</button>
 
     <button onclick="append('4')">4</button>
     <button onclick="append('5')">5</button>
     <button onclick="append('6')">6</button>
-    <button onclick="append('.')">.</button>
-    <button class="equal" onclick="calculate()">=</button>
+    <button class="op" onclick="append('+')">+</button>
 
     <button onclick="append('1')">1</button>
     <button onclick="append('2')">2</button>
     <button onclick="append('3')">3</button>
+    <button class="equal" style="grid-column: span 1;" onclick="calculate()">=</button>
+
     <button onclick="append('0')">0</button>
-    <button onclick="append('00')">00</button>
+    <button onclick="append('.')">.</button>
+    <button onclick="append(' ')">␣</button>
+    <button class="equal" onclick="calculate()">=</button>
   </div>
 </div>
 
 <script>
   const display = document.getElementById('display');
-  const history = document.getElementById('history');
-  let expression = ''; // Здесь хранится само выражение
+  const historyDiv = document.getElementById('history');
+  let expression = ''; 
 
   function updateDisplay() {
-    // Если выражение пустое, показываем 0
     display.textContent = expression === '' ? '0' : expression;
   }
 
   function append(val) {
-    // Защита от ввода операторов в начале
-    if (expression === '' && ['+', '*', '/', '%'].includes(val)) return;
-    if (expression === '' && val === '-') {
-        expression = '-';
-    } else {
-        expression += val;
-    }
-    updateDisplay();
-  }
-
-  function appendFunc(funcName) {
-    // Умное добавление функций (добавляем * если перед этим была цифра)
-    const lastChar = expression.slice(-1);
-    if (lastChar && !['+', '-', '*', '/', '('].includes(lastChar)) {
-      expression += '*' + funcName;
-    } else {
-      expression += funcName;
-    }
+    expression += val;
     updateDisplay();
   }
 
   function clearAll() {
     expression = '';
-    history.textContent = '';
+    historyDiv.textContent = 'Вводи дроби через / (например, 1/2 + 3/4)';
     updateDisplay();
   }
 
@@ -173,47 +114,110 @@
     updateDisplay();
   }
 
+  // Нахождение НОД (Наибольший Общий Делитель) - алгоритм Евклида
+  function gcd(a, b) {
+    a = Math.abs(a); b = Math.abs(b);
+    while (b) { let t = b; b = a % b; a = t; }
+    return a;
+  }
+
+  // Нахождение НОК (Наименьшее Общее Кратное)
+  function lcm(a, b) {
+    return Math.abs(a * b) / gcd(a, b);
+  }
+
   function calculate() {
     if (expression === '') return;
     
     try {
-      // Преобразуем проценты: например, 50% превращается в (50/100)
-      let evalString = expression.replace(/(\d+(\.\d+)?)%/g, '($1/100)');
-      
-      // Заменяем тригонометрию на встроенный Math (в радианах)
-      evalString = evalString.replace(/sin\(/g, 'Math.sin(')
-                             .replace(/cos\(/g, 'Math.cos(')
-                             .replace(/tan\(/g, 'Math.tan(');
+      // Разбиваем на отдельные элементы (числа, дроби, операторы)
+      // Заменяем все пробелы и парсим строку
+      let parts = expression.replace(/\s+/g, '').match(/(\d+\/\d+|\d+\.?\d*|[\+\-\*\/])/g);
+      if (!parts) return;
 
-      // Вычисляем безопасно
-      let result = Function('"use strict";return (' + evalString + ')')();
-      
-      if (!isFinite(result)) throw new Error("Ошибка");
+      let solution = [];
+      let currentVal = null; // Текущая дробь: {num, den}
+      let currentOp = '+';
 
-      // Округление до 6 знаков после запятой (чтобы убрать 0.3000000004)
-      result = Math.round(result * 1000000) / 1000000;
+      for (let i = 0; i < parts.length; i++) {
+        let p = parts[i];
+        
+        if (['+', '-', '*', '/'].includes(p)) {
+          currentOp = p;
+        } else {
+          // Парсим число или дробь
+          let num, den;
+          if (p.includes('/')) {
+            let split = p.split('/');
+            num = parseInt(split[0]); den = parseInt(split[1]);
+          } else {
+            num = parseFloat(p); den = 1;
+          }
+          
+          let val = { num: num, den: den };
+          
+          if (currentVal === null) {
+            currentVal = val;
+            solution.push(`Берем первое число: ${num}/${den}`);
+          } else {
+            // Выполняем операцию между currentVal и val
+            let a = currentVal;
+            let b = val;
+            let res = { num: 0, den: 1 };
+            let commonDen = lcm(a.den, b.den);
+            let aNewNum = a.num * (commonDen / a.den);
+            let bNewNum = b.num * (commonDen / b.den);
 
-      // Пишем красивое решение в историю
-      history.textContent = expression + ' =';
+            if (currentOp === '+' || currentOp === '-') {
+              solution.push(`Общий знаменатель: ${commonDen}`);
+              solution.push(`${aNewNum}/${commonDen} ${currentOp} ${bNewNum}/${commonDen}`);
+              res.num = (currentOp === '+') ? (aNewNum + bNewNum) : (aNewNum - bNewNum);
+              res.den = commonDen;
+            } else if (currentOp === '*') {
+              solution.push(`${a.num}/${a.den} * ${b.num}/${b.den} = (${a.num}*${b.num}) / (${a.den}*${b.den})`);
+              res.num = a.num * b.num;
+              res.den = a.den * b.den;
+            } else if (currentOp === '/') {
+              solution.push(`${a.num}/${a.den} ÷ ${b.num}/${b.den} = ${a.num}/${a.den} * ${b.den}/${b.num}`);
+              res.num = a.num * b.den;
+              res.den = a.den * b.num;
+            }
+            currentVal = res;
+          }
+        }
+      }
+
+      // Сокращаем итоговую дробь
+      let finalGcd = gcd(currentVal.num, currentVal.den);
+      currentVal.num /= finalGcd;
+      currentVal.den /= finalGcd;
+
+      if (currentVal.den < 0) {
+        currentVal.num *= -1;
+        currentVal.den *= -1;
+      }
+
+      // Красиво выводим историю решения
+      let finalStr = currentVal.den === 1 ? currentVal.num : `${currentVal.num}/${currentVal.den}`;
+      historyDiv.innerHTML = solution.join('<br>') + `<br><b style="color:#0f0;">Ответ: ${finalStr}</b>`;
       
-      // Выводим результат на экран
-      expression = result.toString();
+      // Обновляем экран
+      expression = finalStr.toString();
       updateDisplay();
-      
+
     } catch (error) {
-      history.textContent = expression;
-      display.textContent = 'Ошибка';
+      historyDiv.innerHTML = '<span style="color:red;">Ошибка: проверь правильность ввода!</span>';
       expression = '';
-      setTimeout(() => updateDisplay(), 1500); // Сброс ошибки через 1.5 сек
+      display.textContent = 'Ошибка';
     }
   }
 
-  // Поддержка клавиатуры ПК
+  // Клавиатура ПК
   document.addEventListener('keydown', (e) => {
     if (e.key >= '0' && e.key <= '9') append(e.key);
     if (e.key === '.') append('.');
-    if (e.key === '+' || e.key === '-' || e.key === '*' || e.key === '/' || e.key === '%') append(e.key);
-    if (e.key === '(' || e.key === ')') append(e.key);
+    if (e.key === '+' || e.key === '-' || e.key === '*' || e.key === '/') append(e.key);
+    if (e.key === ' ') append(' ');
     if (e.key === 'Enter' || e.key === '=') calculate();
     if (e.key === 'Backspace') del();
     if (e.key === 'Escape') clearAll();
