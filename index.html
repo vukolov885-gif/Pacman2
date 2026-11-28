@@ -47,7 +47,7 @@
   .op:active { background: #cc7000; }
   .clear { background: #f00; color: #fff; }
   .clear:active { background: #c00; }
-  .equal { background: #0f0; color: #000; grid-column: span 2; }
+  .equal { background: #0f0; color: #000; }
   .equal:active { background: #0c0; }
   .frac { background: #0ff; color: #000; }
   .frac:active { background: #0cc; }
@@ -57,31 +57,36 @@
 
 <div class="calculator">
   <div class="screen">
-    <div class="history" id="history">Вводи дроби через / (например, 1/2 + 3/4)</div>
+    <div class="history" id="history">Вводи дроби (например, 1/2 + 3/4)</div>
     <div class="display" id="display">0</div>
   </div>
   
   <div class="buttons">
+    <!-- 1 ряд -->
     <button class="clear" onclick="clearAll()">C</button>
     <button onclick="del()">⌫</button>
     <button class="frac" onclick="append('/')">/</button>
     <button class="op" onclick="append('*')">×</button>
 
+    <!-- 2 ряд -->
     <button onclick="append('7')">7</button>
     <button onclick="append('8')">8</button>
     <button onclick="append('9')">9</button>
     <button class="op" onclick="append('-')">-</button>
 
+    <!-- 3 ряд -->
     <button onclick="append('4')">4</button>
     <button onclick="append('5')">5</button>
     <button onclick="append('6')">6</button>
     <button class="op" onclick="append('+')">+</button>
 
+    <!-- 4 ряд: Вернул деление на место! -->
     <button onclick="append('1')">1</button>
     <button onclick="append('2')">2</button>
     <button onclick="append('3')">3</button>
-    <button class="equal" style="grid-column: span 1;" onclick="calculate()">=</button>
+    <button class="op" onclick="append('/')">÷</button>
 
+    <!-- 5 ряд: Ноль, точка, пробел и РАВНО (одна кнопка) -->
     <button onclick="append('0')">0</button>
     <button onclick="append('.')">.</button>
     <button onclick="append(' ')">␣</button>
@@ -96,16 +101,24 @@
 
   function updateDisplay() {
     display.textContent = expression === '' ? '0' : expression;
+    if (expression === '') {
+      historyDiv.innerHTML = 'Вводи дроби (например, 1/2 + 3/4)';
+    }
   }
 
   function append(val) {
-    expression += val;
+    // Защита: если пытаемся ввести два оператора подряд (кроме минуса)
+    const lastChar = expression.slice(-1);
+    if (['+', '*', '/'].includes(val) && ['+', '*', '/', '-'].includes(lastChar)) {
+      expression = expression.slice(0, -1) + val;
+    } else {
+      expression += val;
+    }
     updateDisplay();
   }
 
   function clearAll() {
     expression = '';
-    historyDiv.textContent = 'Вводи дроби через / (например, 1/2 + 3/4)';
     updateDisplay();
   }
 
@@ -114,14 +127,14 @@
     updateDisplay();
   }
 
-  // Нахождение НОД (Наибольший Общий Делитель) - алгоритм Евклида
+  // НОД
   function gcd(a, b) {
     a = Math.abs(a); b = Math.abs(b);
     while (b) { let t = b; b = a % b; a = t; }
     return a;
   }
 
-  // Нахождение НОК (Наименьшее Общее Кратное)
+  // НОК
   function lcm(a, b) {
     return Math.abs(a * b) / gcd(a, b);
   }
@@ -130,13 +143,12 @@
     if (expression === '') return;
     
     try {
-      // Разбиваем на отдельные элементы (числа, дроби, операторы)
-      // Заменяем все пробелы и парсим строку
+      // Разбиваем строку на числа/дроби и операторы
       let parts = expression.replace(/\s+/g, '').match(/(\d+\/\d+|\d+\.?\d*|[\+\-\*\/])/g);
-      if (!parts) return;
+      if (!parts || parts.length === 0) return;
 
       let solution = [];
-      let currentVal = null; // Текущая дробь: {num, den}
+      let currentVal = null; 
       let currentOp = '+';
 
       for (let i = 0; i < parts.length; i++) {
@@ -145,11 +157,11 @@
         if (['+', '-', '*', '/'].includes(p)) {
           currentOp = p;
         } else {
-          // Парсим число или дробь
           let num, den;
           if (p.includes('/')) {
             let split = p.split('/');
             num = parseInt(split[0]); den = parseInt(split[1]);
+            if (den === 0) throw new Error("Деление на ноль!");
           } else {
             num = parseFloat(p); den = 1;
           }
@@ -160,25 +172,25 @@
             currentVal = val;
             solution.push(`Берем первое число: ${num}/${den}`);
           } else {
-            // Выполняем операцию между currentVal и val
             let a = currentVal;
             let b = val;
             let res = { num: 0, den: 1 };
-            let commonDen = lcm(a.den, b.den);
-            let aNewNum = a.num * (commonDen / a.den);
-            let bNewNum = b.num * (commonDen / b.den);
-
+            
             if (currentOp === '+' || currentOp === '-') {
-              solution.push(`Общий знаменатель: ${commonDen}`);
+              let commonDen = lcm(a.den, b.den);
+              let aNewNum = a.num * (commonDen / a.den);
+              let bNewNum = b.num * (commonDen / b.den);
+              
+              solution.push(`<br>Общий знаменатель: ${commonDen}`);
               solution.push(`${aNewNum}/${commonDen} ${currentOp} ${bNewNum}/${commonDen}`);
               res.num = (currentOp === '+') ? (aNewNum + bNewNum) : (aNewNum - bNewNum);
               res.den = commonDen;
             } else if (currentOp === '*') {
-              solution.push(`${a.num}/${a.den} * ${b.num}/${b.den} = (${a.num}*${b.num}) / (${a.den}*${b.den})`);
+              solution.push(`<br>Умножение: (${a.num}*${b.num}) / (${a.den}*${b.den})`);
               res.num = a.num * b.num;
               res.den = a.den * b.den;
             } else if (currentOp === '/') {
-              solution.push(`${a.num}/${a.den} ÷ ${b.num}/${b.den} = ${a.num}/${a.den} * ${b.den}/${b.num}`);
+              solution.push(`<br>Деление (переворачиваем вторую дробь): ${a.num}/${a.den} * ${b.den}/${b.num}`);
               res.num = a.num * b.den;
               res.den = a.den * b.num;
             }
@@ -187,7 +199,7 @@
         }
       }
 
-      // Сокращаем итоговую дробь
+      // Сокращение
       let finalGcd = gcd(currentVal.num, currentVal.den);
       currentVal.num /= finalGcd;
       currentVal.den /= finalGcd;
@@ -197,16 +209,17 @@
         currentVal.den *= -1;
       }
 
-      // Красиво выводим историю решения
       let finalStr = currentVal.den === 1 ? currentVal.num : `${currentVal.num}/${currentVal.den}`;
-      historyDiv.innerHTML = solution.join('<br>') + `<br><b style="color:#0f0;">Ответ: ${finalStr}</b>`;
       
-      // Обновляем экран
+      // Выводим решение в историю
+      historyDiv.innerHTML = solution.join('<br>') + `<br><br><b style="color:#0f0; font-size:1.1em;">Ответ: ${finalStr}</b>`;
+      
+      // Оставляем ответ на экране, чтобы можно было продолжить считать
       expression = finalStr.toString();
-      updateDisplay();
+      display.textContent = finalStr;
 
     } catch (error) {
-      historyDiv.innerHTML = '<span style="color:red;">Ошибка: проверь правильность ввода!</span>';
+      historyDiv.innerHTML = `<span style="color:red;">Ошибка: ${error.message}</span>`;
       expression = '';
       display.textContent = 'Ошибка';
     }
