@@ -3,21 +3,21 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Пакман</title>
+<title>Пакман 2.0</title>
 <style>
-  body { margin:0; background:#000; display:flex; flex-direction:column;
+  body { margin:0; background:#0a0a0a; display:flex; flex-direction:column;
          align-items:center; justify-content:center; height:100vh; color:#fff;
-         font-family:sans-serif; touch-action:none; }
-  canvas { border:2px solid #2121de; }
-  #score { margin:8px; font-size:18px; }
-  #btns { display:grid; grid-template-columns:repeat(3,60px); gap:6px; margin-top:10px; }
-  #btns button { height:60px; font-size:22px; background:#2121de; color:#fff;
-                 border:none; border-radius:8px; }
-  #btns button:active { background:#ffcc00; color:#000; }
+         font-family: 'Courier New', monospace; touch-action:none; }
+  canvas { border:2px solid #2121de; box-shadow: 0 0 20px #2121de; }
+  #score { margin:10px; font-size:20px; font-weight:bold; color:#ffcc00; }
+  #btns { display:grid; grid-template-columns:repeat(3,60px); gap:8px; margin-top:15px; }
+  #btns button { height:60px; font-size:24px; background:#111; color:#fff;
+                 border:2px solid #2121de; border-radius:10px; cursor:pointer; }
+  #btns button:active { background:#2121de; color:#000; }
 </style>
 </head>
 <body>
-<div id="score">Счёт: 0</div>
+<div id="score">СЧЁТ: 0</div>
 <canvas id="c" width="380" height="380"></canvas>
 <div id="btns">
   <span></span><button data-d="up">▲</button><span></span>
@@ -25,7 +25,7 @@
 </div>
 <script>
 const c = document.getElementById('c'), ctx = c.getContext('2d');
-const T = 19; // размер клетки
+const T = 19;
 const MAP = [
 "###################",
 "#........#........#",
@@ -51,22 +51,63 @@ const MAP = [
 "###################"
 ];
 const ROWS = MAP.length, COLS = MAP[0].length;
-let score = 0;
-let gameOver = false;
-let pac = { x:1, y:16, dx:0, dy:0, nextDx:0, nextDy:0 };
+let score = 0, gameOver = false;
+let pac = { x:1, y:16, dx:0, dy:0, nextDx:0, nextDy:0, mouth: 0, mouthDir: 1 };
 const ghosts = [
-  { x:9, y:9, dx:1, dy:0, color:'#ff0000' },
-  { x:10, y:9, dx:-1, dy:0, color:'#ffb8ff' },
-  { x:9, y:9, dx:0, dy:1, color:'#00ffff' },
+  { x:9, y:9, color:'#ff0000', state:'chase', timer:0, homeX:9, homeY:9 },
+  { x:10, y:9, color:'#ffb8ff', state:'chase', timer:0, homeX:10, homeY:9 },
+  { x:9, y:9, color:'#00ffff', state:'chase', timer:0, homeX:9, homeY:9 },
 ];
 const dots = new Set();
+let frightenedTimer = 0;
+
 for (let y=0;y<ROWS;y++) for (let x=0;x<COLS;x++) {
   if (MAP[y][x]==='.'||MAP[y][x]==='o') dots.add(x+','+y);
 }
+
 function isWall(x,y) {
   if (y<0||y>=ROWS||x<0||x>=COLS) return true;
   return MAP[y][x]==='#';
 }
+
+// АЛГОРИТМ A* (A-star) для поиска пути
+function findPath(startX, startY, targetX, targetY) {
+  const open = [{x:startX, y:startY, g:0, h:Math.abs(startX-targetX)+Math.abs(startY-targetY), parent:null}];
+  const closed = new Set();
+  
+  while(open.length > 0) {
+    open.sort((a,b) => (a.g+a.h) - (b.g+b.h));
+    const current = open.shift();
+    const key = current.x+','+current.y;
+    
+    if (current.x === targetX && current.y === targetY) {
+      let path = [];
+      let node = current;
+      while(node) { path.push({x:node.x, y:node.y}); node = node.parent; }
+      return path.reverse();
+    }
+    closed.add(key);
+    
+    const dirs = [[0,1],[0,-1],[1,0],[-1,0]];
+    for (const [dx,dy] of dirs) {
+      const nx = current.x+dx, ny = current.y+dy;
+      if (isWall(nx,ny) || closed.has(nx+','+ny)) continue;
+      
+      const g = current.g + 1;
+      const h = Math.abs(nx-targetX)+Math.abs(ny-targetY);
+      const existing = open.find(o => o.x===nx && o.y===ny);
+      
+      if (!existing) {
+        open.push({x:nx, y:ny, g, h, parent:current});
+      } else if (g < existing.g) {
+        existing.g = g;
+        existing.parent = current;
+      }
+    }
+  }
+  return null;
+}
+
 function setDir(d) {
   if (d==='up'){pac.nextDx=0;pac.nextDy=-1;}
   if (d==='down'){pac.nextDx=0;pac.nextDy=1;}
@@ -76,7 +117,6 @@ function setDir(d) {
 document.querySelectorAll('#btns button').forEach(b=>{
   b.addEventListener('click',()=>setDir(b.dataset.d));
 });
-// свайпы
 let sx=0, sy=0;
 c.addEventListener('touchstart',e=>{sx=e.touches[0].clientX;sy=e.touches[0].clientY;});
 c.addEventListener('touchend',e=>{
@@ -88,110 +128,172 @@ document.addEventListener('keydown',e=>{
   const m={ArrowUp:'up',ArrowDown:'down',ArrowLeft:'left',ArrowRight:'right'};
   if (m[e.key]) { setDir(m[e.key]); e.preventDefault(); }
 });
-// перезапуск по клику на экран
 c.addEventListener('click', ()=>{ if(gameOver) location.reload(); });
 
-function canMove(o,dx,dy){ return !isWall(o.x+dx,o.y+dy); }
-function wrap(o){ o.x=(o.x+COLS)%COLS; o.y=(o.y+ROWS)%ROWS; }
 function movePac(){
-  if ((pac.nextDx||pac.nextDy) && canMove(pac,pac.nextDx,pac.nextDy)) {
+  if ((pac.nextDx||pac.nextDy) && !isWall(pac.x+pac.nextDx, pac.y+pac.nextDy)) {
     pac.dx=pac.nextDx; pac.dy=pac.nextDy;
   }
-  if ((pac.dx||pac.dy) && !canMove(pac,pac.dx,pac.dy)) { pac.dx=0; pac.dy=0; }
-  pac.x+=pac.dx; pac.y+=pac.dy; wrap(pac);
+  if ((pac.dx||pac.dy) && !isWall(pac.x+pac.dx, pac.y+pac.dy)) {
+    pac.x+=pac.dx; pac.y+=pac.dy;
+  }
+  // Анимация рта
+  pac.mouth += 0.2 * pac.mouthDir;
+  if (pac.mouth > 0.5 || pac.mouth < 0) pac.mouthDir *= -1;
+
   const k=pac.x+','+pac.y;
-  if (dots.has(k)) { dots.delete(k); score+=10; }
-}
-function moveGhost(g){
-  const opts=[];
-  const dirs=[[1,0],[-1,0],[0,1],[0,-1]];
-  for (const [dx,dy] of dirs) {
-    if (!isWall(g.x+dx,g.y+dy)) opts.push([dx,dy]);
-  }
-  let best=null, bestD=Infinity;
-  for (const [dx,dy] of opts) {
-    const d=Math.abs(g.x+dx-pac.x)+Math.abs(g.y+dy-pac.y);
-    if (d<bestD) { bestD=d; best=[dx,dy]; }
-  }
-  if (best) { g.dx=best[0]; g.dy=best[1]; }
-  g.x+=g.dx; g.y+=g.dy; wrap(g);
-}
-function checkCollision(){
-  for (const g of ghosts) {
-    if (g.x === pac.x && g.y === pac.y) {
-      gameOver = true;
+  if (dots.has(k)) { 
+    dots.delete(k); 
+    score+=10; 
+    if (MAP[pac.y][pac.x] === 'o') {
+      frightenedTimer = 150; // Режим испуга
+      ghosts.forEach(g => g.state = 'frightened');
     }
   }
 }
-function draw(){
+
+function moveGhost(g) {
+  let path;
+  if (g.state === 'frightened') {
+    // Бежим в случайную сторону
+    const dirs = [[0,1],[0,-1],[1,0],[-1,0]].filter(([dx,dy]) => !isWall(g.x+dx, g.y+dy));
+    if (dirs.length > 0) {
+      const [dx, dy] = dirs[Math.floor(Math.random()*dirs.length)];
+      g.x += dx; g.y += dy;
+    }
+  } else {
+    // Ищем путь к Пакману или к дому (если съели)
+    path = findPath(g.x, g.y, pac.x, pac.y);
+    if (path && path.length > 1) {
+      g.x = path[1].x; g.y = path[1].y;
+    }
+  }
+}
+
+function checkCollision() {
+  for (const g of ghosts) {
+    if (g.x === pac.x && g.y === pac.y) {
+      if (g.state === 'frightened') {
+        // Съели призрака!
+        score += 200;
+        g.x = g.homeX; g.y = g.homeY; g.state = 'chase';
+      } else {
+        gameOver = true;
+      }
+    }
+  }
+}
+
+function draw() {
   ctx.fillStyle='#000'; ctx.fillRect(0,0,c.width,c.height);
+  
   // Стены
   for (let y=0;y<ROWS;y++) for (let x=0;x<COLS;x++) {
-    if (MAP[y][x]==='#') { ctx.fillStyle='#2121de'; ctx.fillRect(x*T,y*T,T,T); }
+    if (MAP[y][x]==='#') { 
+      ctx.fillStyle='#1a1a9e'; 
+      ctx.fillRect(x*T+1,y*T+1,T-2,T-2); 
+    }
   }
+  
   // Точки
-  ctx.fillStyle='#ffb897';
   for (const k of dots) {
     const [x,y]=k.split(',').map(Number);
-    ctx.beginPath(); ctx.arc(x*T+T/2,y*T+T/2,2,0,7); ctx.fill();
+    ctx.fillStyle = MAP[y][x]==='o' ? '#ffcc00' : '#ffb897';
+    ctx.beginPath(); 
+    ctx.arc(x*T+T/2, y*T+T/2, MAP[y][x]==='o' ? 4 : 2, 0, 7); 
+    ctx.fill();
   }
+
   // Призраки
   for (const g of ghosts) {
-    // Тело
-    ctx.fillStyle=g.color;
-    ctx.beginPath(); ctx.arc(g.x*T+T/2,g.y*T+T/2-2,T/2-2,Math.PI,0); ctx.fill();
-    ctx.fillRect(g.x*T+2,g.y*T+T/2-2,T-4,T/2);
-    // Глаза (белые)
-    ctx.fillStyle='#fff';
-    ctx.beginPath(); ctx.arc(g.x*T+T/2-3, g.y*T+T/2-3, 3, 0, 7); ctx.fill();
-    ctx.beginPath(); ctx.arc(g.x*T+T/2+3, g.y*T+T/2-3, 3, 0, 7); ctx.fill();
-    // Зрачки (черные, смотрят по направлению движения)
-    ctx.fillStyle='#000';
-    let px = g.dx * 1.5, py = g.dy * 1.5;
-    ctx.beginPath(); ctx.arc(g.x*T+T/2-3+px, g.y*T+T/2-3+py, 1.5, 0, 7); ctx.fill();
-    ctx.beginPath(); ctx.arc(g.x*T+T/2+3+px, g.y*T+T/2-3+py, 1.5, 0, 7); ctx.fill();
+    const isFright = g.state === 'frightened';
+    // Мигание в конце испуга
+    const flash = isFright && frightenedTimer < 30 && Math.floor(frightenedTimer/5)%2===0;
+    
+    ctx.fillStyle = isFright ? (flash ? '#fff' : '#2121de') : g.color;
+    
+    // Тело призрака
+    ctx.beginPath(); 
+    ctx.arc(g.x*T+T/2, g.y*T+T/2-2, T/2-2, Math.PI, 0); 
+    ctx.fill();
+    
+    // Волнистый низ
+    ctx.beginPath();
+    ctx.moveTo(g.x*T+2, g.y*T+T/2-2);
+    for(let i=0; i<3; i++) {
+      ctx.lineTo(g.x*T+2 + i*5, g.y*T+T-2);
+      ctx.lineTo(g.x*T+4.5 + i*5, g.y*T+T/2-2);
+    }
+    ctx.fill();
+
+    // Глаза
+    if (isFright) {
+      ctx.fillStyle='#fff';
+      ctx.fillRect(g.x*T+6, g.y*T+7, 2, 2);
+      ctx.fillRect(g.x*T+11, g.y*T+7, 2, 2);
+    } else {
+      ctx.fillStyle='#fff';
+      ctx.beginPath(); ctx.arc(g.x*T+T/2-3, g.y*T+T/2-3, 3, 0, 7); ctx.fill();
+      ctx.beginPath(); ctx.arc(g.x*T+T/2+3, g.y*T+T/2-3, 3, 0, 7); ctx.fill();
+      ctx.fillStyle='#000';
+      ctx.beginPath(); ctx.arc(g.x*T+T/2-3, g.y*T+T/2-2, 1.5, 0, 7); ctx.fill();
+      ctx.beginPath(); ctx.arc(g.x*T+T/2+3, g.y*T+T/2-2, 1.5, 0, 7); ctx.fill();
+    }
   }
+
   // Пакман
   ctx.fillStyle='#ffcc00';
-  const a=(pac.dx||pac.dy)?Math.atan2(pac.dy,pac.dx):0;
+  let a = 0;
+  if (pac.dx === 1) a = 0;
+  else if (pac.dx === -1) a = Math.PI;
+  else if (pac.dy === 1) a = Math.PI/2;
+  else if (pac.dy === -1) a = -Math.PI/2;
+  
+  const mouthAngle = pac.mouth * 0.5;
   ctx.beginPath();
-  ctx.moveTo(pac.x*T+T/2,pac.y*T+T/2);
-  ctx.arc(pac.x*T+T/2,pac.y*T+T/2,T/2-1,a+0.4,a+Math.PI*2-0.4);
+  ctx.moveTo(pac.x*T+T/2, pac.y*T+T/2);
+  ctx.arc(pac.x*T+T/2, pac.y*T+T/2, T/2-1, a+mouthAngle, a+Math.PI*2-mouthAngle);
+  ctx.lineTo(pac.x*T+T/2, pac.y*T+T/2);
   ctx.fill();
 
   // Экран Game Over
   if (gameOver) {
-    ctx.fillStyle='rgba(0,0,0,0.8)';
-    ctx.fillRect(0, c.height/2 - 40, c.width, 80);
+    ctx.fillStyle='rgba(0,0,0,0.85)';
+    ctx.fillRect(0, c.height/2 - 50, c.width, 100);
     ctx.fillStyle='#ff0000';
-    ctx.font='bold 30px sans-serif';
+    ctx.font='bold 28px monospace';
     ctx.textAlign='center';
     ctx.fillText('GAME OVER', c.width/2, c.height/2);
     ctx.fillStyle='#fff';
-    ctx.font='16px sans-serif';
-    ctx.fillText('Нажми на экран, чтобы начать заново', c.width/2, c.height/2 + 25);
+    ctx.font='14px monospace';
+    ctx.fillText('Нажми на экран для рестарта', c.width/2, c.height/2 + 30);
   }
 }
-let tick=0;
-function loop(){
+
+let tick = 0;
+function loop() {
   if (!gameOver) {
+    if (frightenedTimer > 0) {
+      frightenedTimer--;
+      if (frightenedTimer === 0) {
+        ghosts.forEach(g => g.state = 'chase');
+      }
+    }
+
     tick++;
-    // Движение Пакмана: каждый 10-й кадр (медленнее)
     if (tick % 10 === 0) movePac();
-    // Движение призраков: каждый 16-й кадр (еще медленнее)
     if (tick % 16 === 0) {
       ghosts.forEach(moveGhost);
-      checkCollision(); // Проверка на смерть
+      checkCollision();
     }
-    // Проверка на победу
-    if (dots.size === 0 && !gameOver) {
+    if (dots.size === 0) {
       gameOver = true;
-      setTimeout(()=>alert('ПОБЕДА! Ты собрал все точки!'), 100);
+      setTimeout(()=>alert('ПОБЕДА! Ты собрал всё! Учитель в шоке!'), 100);
     }
   }
   
   draw();
-  document.getElementById('score').textContent='Счёт: '+score;
+  document.getElementById('score').textContent = 'СЧЁТ: ' + score + (frightenedTimer > 0 ? ' [БОНУС x2]' : '');
   requestAnimationFrame(loop);
 }
 loop();
