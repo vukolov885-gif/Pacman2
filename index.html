@@ -1,235 +1,379 @@
 <!DOCTYPE html>
 <html lang="ru">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Инженерный калькулятор</title>
-    <style>
-        body {
-            display: flex;
-            justify-content: center;
-            align-items: center;
-            height: 100vh;
-            margin: 0;
-            background-color: #000000; /* Абсолютно черный фон */
-            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
-        }
-        .calculator {
-            background-color: #000000; /* Калькулятор тоже черный */
-            padding: 15px;
-            border-radius: 30px;
-            width: 100%;
-            max-width: 380px;
-            box-shadow: none; /* Убрал тень, чтобы сливалось с фоном */
-        }
-        #display {
-            width: 100%;
-            height: 70px;
-            font-size: 40px;
-            text-align: right;
-            background-color: #000000;
-            color: #ffffff;
-            border: none;
-            margin-bottom: 10px;
-            padding: 10px;
-            box-sizing: border-box;
-            outline: none;
-            font-weight: 300;
-        }
-        /* Блок для вывода решения */
-        #solution {
-            background-color: #1c1c1e;
-            color: #30d158;
-            font-size: 15px;
-            padding: 12px;
-            border-radius: 12px;
-            margin-bottom: 15px;
-            min-height: 20px;
-            max-height: 120px;
-            overflow-y: auto;
-            display: none;
-            text-align: left;
-            line-height: 1.5;
-            font-family: monospace;
-        }
-        .buttons {
-            display: grid;
-            grid-template-columns: repeat(4, 1fr);
-            gap: 10px;
-        }
-        button {
-            padding: 20px 0;
-            font-size: 24px;
-            border: none;
-            border-radius: 50%;
-            background-color: #1c1c1e; /* Темно-серые кнопки на черном фоне */
-            color: white;
-            cursor: pointer;
-            transition: background-color 0.1s;
-            touch-action: manipulation;
-            display: flex;
-            justify-content: center;
-            align-items: center;
-            aspect-ratio: 1 / 1;
-        }
-        button:active { background-color: #3a3a3c; } /* Подсветка при нажатии */
-        
-        /* Цвета кнопок */
-        .operator { background-color: #ff9f0a; color: white; font-size: 28px; }
-        .operator:active { background-color: #cc7f08; }
-        
-        .func { background-color: #333333; color: white; font-size: 18px; }
-        .func:active { background-color: #555555; }
-        
-        .clear { background-color: #ff453a; color: white; }
-        .clear:active { background-color: #cc372e; }
-        
-        .equal { background-color: #30d158; color: white; font-size: 32px; }
-        .equal:active { background-color: #26a746; }
-        
-        /* Кнопка 0 занимает 2 колонки */
-        .zero {
-            grid-column: span 2;
-            aspect-ratio: auto;
-            border-radius: 40px;
-            justify-content: flex-start;
-            padding-left: 30px;
-        }
-    </style>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#000000">
+<title>Mini Mario</title>
+<style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;background:#000;color:#fff;font-family:monospace;overflow-x:hidden}
+body{display:flex;flex-direction:column;align-items:center;min-height:100vh;padding:6px;min-width:0}
+h3{margin:4px 0}
+canvas{display:block;width:100%;max-width:800px;height:auto;image-rendering:pixelated;touch-action:none;background:#000;border:2px solid #222}
+.hint{font-size:13px;color:#aaa;margin:6px;text-align:center}
+#pad{display:none;width:100%;max-width:800px;justify-content:space-between;padding:10px 4px;touch-action:none}
+#pad button{width:110px;height:76px;font-size:26px;color:#fff;background:rgba(255,255,255,.15);border:2px solid #fff;border-radius:14px;user-select:none;touch-action:none}
+#pad .row{display:flex;gap:10px}
+#pad button:active{background:rgba(255,255,255,.4)}
+@media (pointer:coarse){#pad{display:flex}}
+</style>
 </head>
 <body>
-    <div class="calculator">
-        <input type="text" id="display" readonly placeholder="0">
-        <div id="solution"></div>
-        
-        <div class="buttons">
-            <!-- 1 ряд: Функции -->
-            <button class="func" onclick="appendValue('sin(')">sin</button>
-            <button class="func" onclick="appendValue('cos(')">cos</button>
-            <button class="func" onclick="appendValue('tan(')">tan</button>
-            <button class="clear" onclick="clearAll()">C</button>
-            
-            <!-- 2 ряд: Скобки, корень, проценты -->
-            <button class="func" onclick="appendValue('(')">(</button>
-            <button class="func" onclick="appendValue(')')">)</button>
-            <button class="func" onclick="appendValue('√(')">√</button>
-            <button class="func" onclick="appendValue('%')">%</button>
-            
-            <!-- 3 ряд: Пи, степень, удаление, деление -->
-            <button class="func" onclick="appendValue('π')">π</button>
-            <button class="func" onclick="appendValue('^')">x^y</button>
-            <button class="func" onclick="backspace()">⌫</button>
-            <button class="operator" onclick="appendValue('÷')">÷</button>
-            
-            <!-- 4 ряд: 7, 8, 9, умножение -->
-            <button onclick="appendValue('7')">7</button>
-            <button onclick="appendValue('8')">8</button>
-            <button onclick="appendValue('9')">9</button>
-            <button class="operator" onclick="appendValue('×')">×</button>
-            
-            <!-- 5 ряд: 4, 5, 6, вычитание -->
-            <button onclick="appendValue('4')">4</button>
-            <button onclick="appendValue('5')">5</button>
-            <button onclick="appendValue('6')">6</button>
-            <button class="operator" onclick="appendValue('-')">-</button>
-            
-            <!-- 6 ряд: 1, 2, 3, сложение -->
-            <button onclick="appendValue('1')">1</button>
-            <button onclick="appendValue('2')">2</button>
-            <button onclick="appendValue('3')">3</button>
-            <button class="operator" onclick="appendValue('+')">+</button>
-            
-            <!-- 7 ряд: 0, запятая, равно -->
-            <button class="zero" onclick="appendValue('0')">0</button>
-            <button onclick="appendValue('.')">.</button>
-            <button class="equal" onclick="calculate()">=</button>
-        </div>
-    </div>
+<h3>Mini Mario</h3>
+<canvas id="c" width="800" height="480"></canvas>
+<p class="hint">Стрелки или A/D — ходить, Пробел / W / ↑ — прыжок. Прыгай на врагов сверху.</p>
+<div id="pad">
+ <div class="row"><button data-k="l">◀</button><button data-k="r">▶</button></div>
+ <button data-k="j">ПРЫЖОК</button>
+</div>
 
-    <script>
-        const display = document.getElementById('display');
-        const solution = document.getElementById('solution');
-        
-        window.sin = (x) => Math.sin(x * Math.PI / 180);
-        window.cos = (x) => Math.cos(x * Math.PI / 180);
-        window.tan = (x) => Math.tan(x * Math.PI / 180);
-        
-        function appendValue(val) {
-            display.value += val;
-        }
-        
-        function clearAll() {
-            display.value = '';
-            solution.style.display = 'none';
-            solution.innerHTML = '';
-        }
-        
-        function backspace() {
-            display.value = display.value.slice(0, -1);
-        }
+<script>
+const CW=800,CH=480,T=32;
+const cv=document.getElementById('c'),ctx=cv.getContext('2d');
+ctx.imageSmoothingEnabled=false;
 
-        function calculate() {
-            let expr = display.value;
-            if (!expr) return;
+let grid,rows,cols,ents,pl,cam=0,state='play',timer=0,lives=3,coins=0,score=0,li=0,fr=0,acc=0,last=performance.now();
+// снимок счётчиков на начало уровня: при смерти откатываемся к нему
+let snap={coins:0,score:0};
+const keys={l:false,r:false,j:false};
+const SOL='#B?|x';          // твёрдые блоки
+const MAP={ArrowLeft:'l',KeyA:'l',ArrowRight:'r',KeyD:'r',ArrowUp:'j',KeyW:'j',Space:'j',KeyK:'j'};
 
-            solution.style.display = 'block';
-            solution.innerHTML = ''; 
+/* ---------- звук (простые пищалки) ---------- */
+let AC=null;
+function beep(f,d){try{AC=AC||new (window.AudioContext||window.webkitAudioContext)();
+ const o=AC.createOscillator(),g=AC.createGain();o.type='square';o.frequency.value=f;g.gain.value=.04;
+ o.connect(g);g.connect(AC.destination);o.start();o.stop(AC.currentTime+d)}catch(_){}}
 
-            try {
-                const openParens = (expr.match(/\(/g) || []).length;
-                const closeParens = (expr.match(/\)/g) || []).length;
-                for (let i = 0; i < openParens - closeParens; i++) {
-                    expr += ')';
-                }
+/* ---------- уровни ----------
+   Ограничения прыжка: высота около 120 px (3–4 клетки), горизонталь около 150 px.
+   Поэтому пропасти не шире 3 клеток, а каждая платформа не выше 3 клеток над полом
+   либо достижима со ступени, которая ниже её. */
+function mk(){return Array.from({length:15},()=>new Array(120).fill(' '))}
+function fill(g,r1,r2,c1,c2,ch){for(let r=r1;r<=r2;r++)for(let c=c1;c<=c2;c++)g[r][c]=ch}
 
-                let evalExpr = expr.replace(/×/g, '*').replace(/÷/g, '/');
-                evalExpr = evalExpr.replace(/π/g, 'Math.PI');
-                evalExpr = evalExpr.replace(/√/g, 'Math.sqrt');
-                evalExpr = evalExpr.replace(/\^/g, '**');
-                evalExpr = evalExpr.replace(/%/g, '/100');
+function level1(){
+ const g=mk();
+ // пол с пропастями по 3 клетки
+ fill(g,13,14,0,29,'#');fill(g,13,14,33,58,'#');fill(g,13,14,62,95,'#');fill(g,13,14,99,119,'#');
+ // ступени: первая достижима с пола, вторая со первой
+ fill(g,10,10,12,15,'B');g[10][13]='?';
+ fill(g,8,8,17,20,'B');
+ for(let c=17;c<=20;c++)g[7][c]='o';
+ for(let c=13;c<=14;c++)g[8][c]='o';
+ // платформа с блоком у середины уровня
+ fill(g,10,10,40,44,'B');g[10][42]='?';
+ // третья ступень для прохода к концу
+ fill(g,10,10,70,74,'B');g[10][72]='?';
+ fill(g,10,10,82,86,'B');
+ fill(g,8,8,88,91,'B');
+ for(let c=88;c<=91;c++)g[6][c]='o';
+ // трубы
+ fill(g,10,12,50,51,'|');
+ fill(g,11,12,92,93,'|');
+ // монеты
+ for(let c=36;c<=40;c++)g[12][c]='o';
+ for(let c=60;c<=66;c++)g[11][c]='o';
+ // враги
+ g[12][22]='g';g[12][45]='g';g[12][67]='g';g[12][78]='g';g[12][104]='g';
+ // флаг
+ fill(g,3,12,112,112,'F');
+ return g;
+}
 
-                // Пошаговое решение для базовой математики
-                if (!expr.includes('sin') && !expr.includes('cos') && !expr.includes('tan') && !expr.includes('√') && !expr.includes('π')) {
-                    
-                    let stepsHTML = `<b>Выражение:</b> ${expr}<br>`;
-                    let currentExpr = expr.replace(/×/g, '*').replace(/÷/g, '/').replace(/%/g, '/100');
-                    
-                    let regexMulDiv = /(\d+\.?\d*)\s*([\*\/])\s*(\d+\.?\d*)/;
-                    while(regexMulDiv.test(currentExpr)) {
-                        let match = currentExpr.match(regexMulDiv);
-                        let res = match[2] === '*' ? parseFloat(match[1]) * parseFloat(match[3]) : parseFloat(match[1]) / parseFloat(match[3]);
-                        res = parseFloat(res.toFixed(4)); 
-                        stepsHTML += `${match[1]} ${match[2]==='*'?'×':'÷'} ${match[3]} = ${res}<br>`;
-                        currentExpr = currentExpr.replace(match[0], res);
-                    }
-                    
-                    let regexAddSub = /(\d+\.?\d*)\s*([\+\-])\s*(\d+\.?\d*)/;
-                    while(regexAddSub.test(currentExpr)) {
-                        let match = currentExpr.match(regexAddSub);
-                        let res = match[2] === '+' ? parseFloat(match[1]) + parseFloat(match[3]) : parseFloat(match[1]) - parseFloat(match[3]);
-                        res = parseFloat(res.toFixed(4));
-                        stepsHTML += `${match[1]} ${match[2]} ${match[3]} = ${res}<br>`;
-                        currentExpr = currentExpr.replace(match[0], res);
-                    }
-                    
-                    let finalRes = eval(evalExpr);
-                    if (finalRes % 1 !== 0) finalRes = parseFloat(finalRes.toFixed(10));
-                    solution.innerHTML = stepsHTML + `<br><b>Ответ: ${finalRes}</b>`;
-                } else {
-                    let finalRes = eval(evalExpr);
-                    if (finalRes % 1 !== 0) finalRes = parseFloat(finalRes.toFixed(10));
-                    solution.innerHTML = `<b>Ответ: ${finalRes}</b>`;
-                }
-                
-                let result = eval(evalExpr);
-                if (result % 1 !== 0) result = parseFloat(result.toFixed(10));
-                display.value = result;
-                
-            } catch (e) {
-                solution.innerHTML = `<span style="color:#ff453a">Ошибка</span>`;
-                display.value = 'Ошибка';
-            }
-        }
-    </script>
+function level2(){
+ const g=mk();
+ // пол с пропастями по 3 клетки (было 6 — непроходимо)
+ fill(g,13,14,0,18,'#');fill(g,13,14,22,40,'#');fill(g,13,14,44,63,'#');fill(g,13,14,67,119,'#');
+ // лестница
+ for(let i=0;i<5;i++)fill(g,12-i,12,80+i,80+i,'#');
+ // платформы (были выше 3 клеток — теперь на 3 клетки над полом)
+ fill(g,10,10,28,33,'B');g[10][30]='?';
+ fill(g,10,10,48,52,'B');g[10][50]='?';g[10][51]='?';
+ fill(g,10,10,100,104,'B');g[10][102]='?';
+ // трубы
+ fill(g,10,12,57,58,'|');
+ fill(g,11,12,96,97,'|');
+ // монеты
+ for(let c=24;c<=30;c++)g[11][c]='o';
+ for(let c=46;c<=50;c++)g[12][c]='o';
+ for(let c=72;c<=76;c++)g[11][c]='o';
+ // враги
+ [10,30,36,47,60,74,88,100,108].forEach(c=>g[12][c]='g');
+ // флаг
+ fill(g,3,12,112,112,'F');
+ return g;
+}
+const LEVELS=[level1,level2];
+
+/* ---------- загрузка уровня ---------- */
+function load(i){
+ li=i;grid=LEVELS[i]();rows=grid.length;cols=grid[0].length;ents=[];
+ for(let r=0;r<rows;r++)for(let c=0;c<cols;c++)if(grid[r][c]==='g'){
+  ents.push({x:c*T+2,y:r*T+4,w:28,h:28,vx:-1.2,vy:0,onG:false,dead:false,t:0,gone:false});grid[r][c]=' ';}
+ pl={x:2*T,y:12*T,w:24,h:30,vx:0,vy:0,onG:false,coy:0,jb:0,face:1};
+ state='play';
+}
+// старт уровня: запоминаем счётчики, чтобы при смерти вернуть их к этому моменту
+function startLevel(i){snap={coins,score};load(i)}
+function restart(){lives=3;score=0;coins=0;startLevel(0)}
+
+/* ---------- коллизии ---------- */
+const solidAt=(c,r)=>{
+ if(r<0||r>=rows)return false;
+ if(c<0||c>=cols)return true;
+ return SOL.includes(grid[r][c]);
+};
+const rng=e=>[Math.floor(e.x/T),Math.floor((e.x+e.w-1)/T),Math.floor(e.y/T),Math.floor((e.y+e.h-1)/T)];
+const overlaps=(a,b)=>a.x<b.x+b.w&&a.x+a.w>b.x&&a.y<b.y+b.h&&a.y+a.h>b.y;
+
+function mvX(e,dx){
+ if(!dx)return false;
+ e.x+=dx;
+ const [c0,c1,r0,r1]=rng(e);
+ const col=dx>0?c1:c0;
+ for(let r=r0;r<=r1;r++)if(solidAt(col,r)){
+  e.x=dx>0?col*T-e.w:(col+1)*T;return true}
+ return false;
+}
+function mvY(e,dy){
+ e.y+=dy;
+ const [c0,c1,r0,r1]=rng(e),res={bumps:[]};
+ if(dy>0){
+  for(let c=c0;c<=c1;c++)if(solidAt(c,r1)){
+   e.y=r1*T-e.h;e.vy=0;e.onG=true;return res}
+ }else if(dy<0){
+  for(let c=c0;c<=c1;c++)if(solidAt(c,r0))res.bumps.push([c,r0]);
+  if(res.bumps.length){e.y=(r0+1)*T;e.vy=0}
+ }
+ return res;
+}
+
+/* ---------- игрок ---------- */
+function bump(c,r){
+ const ch=grid[r][c];
+ if(ch==='?'){grid[r][c]='x';coins++;score+=100;beep(1200,.05)}
+ else if(ch==='B'){grid[r][c]=' ';score+=50;beep(300,.05)}
+}
+function die(){
+ if(state!=='play')return;
+ lives--;state='dead';timer=120;beep(200,.3);
+}
+function win(){
+ if(state!=='play')return;
+ state='win';timer=150;score+=1000;pl.vx=0;beep(660,.25);
+}
+function movePlayer(){
+ const dir=(keys.r?1:0)-(keys.l?1:0);
+ pl.vx+=(dir*3.6-pl.vx)*(pl.onG?.35:.18);
+ if(dir)pl.face=dir;
+ if(pl.onG)pl.coy=6;else if(pl.coy>0)pl.coy--;
+ if(pl.jb>0){
+  pl.jb--;
+  if(pl.coy>0){pl.vy=-11.5;pl.coy=0;pl.jb=0;beep(520,.08)}
+ }
+ if(!keys.j&&pl.vy<-3)pl.vy=-3;        // короткий прыжок, если кнопку отпустили
+ pl.vy=Math.min(pl.vy+.55,13);
+ pl.onG=false;
+ if(mvX(pl,pl.vx))pl.vx=0;
+ mvY(pl,pl.vy).bumps.forEach(([c,r])=>bump(c,r));
+ if(pl.y>rows*T+40)die();
+}
+function touchTiles(){
+ const [c0,c1,r0,r1]=rng(pl);
+ for(let r=r0;r<=r1;r++)for(let c=c0;c<=c1;c++){
+  const ch=grid[r]?.[c];
+  if(ch==='o'){grid[r][c]=' ';coins++;score+=100;beep(1000,.04)}
+  else if(ch==='F'){win();return}
+ }
+}
+
+/* ---------- враги ---------- */
+function moveEnts(){
+ for(const g of ents){
+  if(g.dead){if(--g.t<=0)g.gone=true;continue}
+  g.vy=Math.min(g.vy+.55,13);
+  g.onG=false;
+  if(mvX(g,g.vx))g.vx=-g.vx;
+  mvY(g,g.vy);
+  if(g.onG){
+   const c=Math.floor((g.x+(g.vx>0?g.w+2:-2))/T),r=Math.floor((g.y+g.h+2)/T);
+   if(!solidAt(c,r))g.vx=-g.vx;      // не падать с края
+  }
+  if(g.y>rows*T+40)g.gone=true;
+  if(overlaps(pl,g)){
+   if(pl.vy>0&&pl.y+pl.h-g.y<16){     // прыжок сверху
+    g.dead=true;g.t=24;pl.vy=-7;score+=100;beep(880,.05);
+   }else die();
+  }
+ }
+ ents=ents.filter(g=>!g.gone);
+}
+
+/* ---------- обновление ---------- */
+function upd(){
+ if(state==='dead'){
+  if(--timer<=0){
+   if(lives>0){
+    // откат счётчиков к началу уровня, чтобы монеты нельзя было собрать повторно ради очков
+    coins=snap.coins;score=snap.score;
+    load(li);
+   }else state='over';
+  }
+  return;
+ }
+ if(state==='win'){
+  if(--timer<=0){
+   if(li+1>=LEVELS.length)state='won';
+   else startLevel(li+1);
+  }
+  return;
+ }
+ if(state!=='play')return;
+ movePlayer();
+ if(state!=='play')return;
+ moveEnts();
+ if(state==='play')touchTiles();
+ fr++;
+}
+
+/* ---------- управление ---------- */
+function releaseKeys(){keys.l=false;keys.r=false;keys.j=false}
+function jumpPress(){
+ if(state==='over'||state==='won'){restart();return}
+ pl.jb=6;
+}
+addEventListener('keydown',e=>{
+ const k=MAP[e.code];if(!k)return;
+ e.preventDefault();
+ if(k==='j'&&!keys.j)jumpPress();
+ keys[k]=true;
+});
+addEventListener('keyup',e=>{const k=MAP[e.code];if(k)keys[k]=false});
+// потеря фокуса окна или вкладки: отпускаем все кнопки, чтобы не зависали
+addEventListener('blur',releaseKeys);
+document.addEventListener('visibilitychange',()=>{if(document.hidden)releaseKeys()});
+cv.addEventListener('pointerdown',()=>{if(state==='over'||state==='won')restart()});
+document.querySelectorAll('#pad button').forEach(b=>{
+ const k=b.dataset.k;
+ b.addEventListener('pointerdown',e=>{
+  e.preventDefault();
+  if(k==='j'&&!keys.j)jumpPress();
+  keys[k]=true;
+ });
+ ['pointerup','pointercancel','pointerleave'].forEach(ev=>b.addEventListener(ev,()=>{keys[k]=false}));
+});
+
+/* ---------- рисование ---------- */
+function drawTile(ch,c,r,x,y){
+ const up=grid[r-1]?.[c];
+ switch(ch){
+  case '#':
+   ctx.fillStyle='#b5651d';ctx.fillRect(x,y,T,T);
+   ctx.fillStyle='#8a4a14';ctx.fillRect(x,y+T/2,T,2);ctx.fillRect(x+T/2,y,2,T/2);
+   if(up!=='#'){ctx.fillStyle='#3f9b2a';ctx.fillRect(x,y,T,6)}
+   break;
+  case 'B':
+   ctx.fillStyle='#c84b0c';ctx.fillRect(x,y,T,T);
+   ctx.fillStyle='#7a2e06';ctx.fillRect(x,y+T/2,T,2);ctx.fillRect(x+T/4,y,2,T/2);ctx.fillRect(x+3*T/4,y+T/2,2,T/2);
+   break;
+  case '?':
+   ctx.fillStyle='#f5b400';ctx.fillRect(x,y,T,T);
+   ctx.fillStyle='#8a5a00';ctx.fillRect(x,y,T,2);ctx.fillRect(x,y+T-2,T,2);
+   ctx.font='bold 20px monospace';ctx.fillText('?',x+10,y+23);
+   break;
+  case 'x':
+   ctx.fillStyle='#7a5230';ctx.fillRect(x,y,T,T);
+   ctx.fillStyle='#4f3218';ctx.fillRect(x+4,y+4,4,4);ctx.fillRect(x+T-8,y+T-8,4,4);
+   break;
+  case '|':
+   ctx.fillStyle='#2ecc40';ctx.fillRect(x+4,y,T-8,T);
+   if(up!=='|'){ctx.fillStyle='#1a8f2a';ctx.fillRect(x-2,y,T+4,10);ctx.fillStyle='#2ecc40';ctx.fillRect(x-2,y+2,T+4,4)}
+   break;
+  case 'F':
+   ctx.fillStyle='#cccccc';ctx.fillRect(x+14,y,4,T);
+   if(up!=='F'){ctx.fillStyle='#e52521';ctx.beginPath();ctx.moveTo(x+18,y+2);ctx.lineTo(x+30,y+8);ctx.lineTo(x+18,y+14);ctx.fill()}
+   break;
+ }
+}
+function drawPlayer(){
+ const x=Math.round(pl.x-cam),y=Math.round(pl.y);
+ const step=(pl.onG&&Math.abs(pl.vx)>.5)?Math.round(Math.sin(fr*.4)*2):0;
+ ctx.save();
+ ctx.translate(x+pl.w/2,y);ctx.scale(pl.face,1);
+ ctx.fillStyle='#e52521';ctx.fillRect(-11,0,22,6);        // кепка
+ ctx.fillRect(-4,5,12,3);                                  // козырёк
+ ctx.fillStyle='#f5c08a';ctx.fillRect(-9,6,18,9);          // лицо
+ ctx.fillStyle='#000';ctx.fillRect(3,9,2,3);               // глаз
+ ctx.fillStyle='#e52521';ctx.fillRect(-11,15,22,4);        // рубашка
+ ctx.fillStyle='#2143c4';ctx.fillRect(-9,19,18,8);         // комбинезон
+ ctx.fillStyle='#5a2d0c';ctx.fillRect(-10+step,27,8,3);ctx.fillRect(2-step,27,8,3); // ботинки
+ ctx.restore();
+}
+function drawGoomba(g){
+ const x=Math.round(g.x-cam),y=Math.round(g.y);
+ if(g.dead){ctx.fillStyle='#8b4513';ctx.fillRect(x,y+18,28,8);return}
+ ctx.fillStyle='#8b4513';ctx.beginPath();ctx.ellipse(x+14,y+12,13,12,0,0,Math.PI*2);ctx.fill();
+ ctx.fillStyle='#f5deb3';ctx.fillRect(x+6,y+8,6,6);ctx.fillRect(x+16,y+8,6,6);
+ ctx.fillStyle='#000';ctx.fillRect(x+8,y+10,3,3);ctx.fillRect(x+18,y+10,3,3);
+ ctx.fillStyle='#3b2410';ctx.fillRect(x+4,y+23,8,5);ctx.fillRect(x+16,y+23,8,5);
+}
+function centerText(lines){
+ ctx.fillStyle='rgba(0,0,0,.55)';ctx.fillRect(0,CH/2-60,CW,120);
+ ctx.textAlign='center';ctx.font='bold 28px monospace';ctx.fillStyle='#fff';
+ ctx.fillText(lines[0],CW/2,CH/2-5);
+ if(lines[1]){ctx.font='18px monospace';ctx.fillText(lines[1],CW/2,CH/2+30)}
+ ctx.textAlign='left';
+}
+function draw(){
+ cam=Math.max(0,Math.min(cols*T-CW,pl.x-CW*.4));
+ const night=li===1;
+ ctx.fillStyle=night?'#1a1a3a':'#5c94fc';ctx.fillRect(0,0,CW,CH);
+ // холмы
+ ctx.fillStyle=night?'#1d3d2a':'#3fa34d';
+ for(let i=0;i<12;i++){const x=((i*300-cam*.4)%3600+3600)%3600-100;
+  ctx.beginPath();ctx.ellipse(x,CH-40,140,90,0,Math.PI,2*Math.PI);ctx.fill()}
+ // облака
+ ctx.fillStyle=night?'#2c2c50':'#ffffff';
+ for(let i=0;i<10;i++){const x=((i*220-cam*.2)%2640+2640)%2640-60,y=60+(i%3)*40;
+  ctx.beginPath();ctx.arc(x,y,18,0,Math.PI*2);ctx.arc(x+20,y-8,22,0,Math.PI*2);ctx.arc(x+42,y,18,0,Math.PI*2);ctx.fill()}
+ // тайлы
+ ctx.font='bold 20px monospace';
+ const c0=Math.max(0,Math.floor(cam/T)),c1=Math.min(cols-1,Math.floor((cam+CW)/T));
+ for(let r=0;r<rows;r++)for(let c=c0;c<=c1;c++){
+  const ch=grid[r][c];
+  if(ch===' ')continue;
+  if(ch==='o'){
+   const w=Math.max(2,Math.abs(Math.sin(fr*.08+c))*8);
+   ctx.fillStyle='#ffd700';ctx.beginPath();ctx.ellipse(c*T-cam+16,r*T+16,w,9,0,0,Math.PI*2);ctx.fill();
+   continue;
+  }
+  if(ch==='g')continue;
+  drawTile(ch,c,r,c*T-cam,r*T);
+ }
+ ents.forEach(drawGoomba);
+ drawPlayer();
+ // HUD
+ ctx.font='bold 16px monospace';ctx.lineWidth=3;ctx.strokeStyle='#000';
+ const hud=`Жизни: ${lives}   Монеты: ${coins}   Очки: ${score}   Уровень: ${li+1}`;
+ ctx.strokeText(hud,12,24);ctx.fillStyle='#fff';ctx.fillText(hud,12,24);
+ // экраны
+ if(state==='dead')centerText(['Ой! Попробуй ещё','']);
+ if(state==='win')centerText(['Уровень пройден!','']);
+ if(state==='over')centerText(['Игра окончена','Пробел или тап — начать заново']);
+ if(state==='won')centerText(['Ты прошёл все уровни!','Пробел или тап — сыграть снова']);
+}
+
+/* ---------- основной цикл (фикс. шаг 1/60 сек) ---------- */
+function loop(t){
+ const dt=Math.min((t-last)/1000,.05);last=t;acc+=dt;
+ while(acc>=1/60){upd();acc-=1/60}
+ draw();
+ requestAnimationFrame(loop);
+}
+restart();
+requestAnimationFrame(loop);
+</script>
 </body>
 </html>
